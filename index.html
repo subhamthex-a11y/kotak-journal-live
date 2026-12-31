@@ -349,6 +349,24 @@
       return 'OTHER';
     }
 
+    // Auto Date Parser (handles 2026-12-31, 31-Dec-2026, 31/12/2026, etc.)
+    function parseFlexibleDate(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return new Date().toISOString().slice(0, 10);
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+      const dMonY = s.match(/^(\d{1,2})[-\s]([A-Za-z]{3})[-\s](\d{4})/);
+      if (dMonY) {
+        const months = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' };
+        const m = months[dMonY[2].toLowerCase()] || '01';
+        return `${dMonY[3]}-${m}-${String(dMonY[1]).padStart(2, '0')}`;
+      }
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (dmy) return `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
+      return s.slice(0, 10);
+    }
+
+    // Smart Extractor (scans any node name and field name)
     function extractTrades(val) {
       if (!val) return [];
       const rows = [];
@@ -357,20 +375,26 @@
           node.forEach(item => walk(item, dateHint));
         } else if (node && typeof node === 'object') {
           const keys = Object.keys(node).map(k => k.toLowerCase());
-          const isTrade = keys.some(k => ['pnl', 'net_pnl', 'gross', 'gross_pnl', 'symbol', 'trd_sym', 'option', 'buy_price', 'entry'].includes(k));
+          const isTrade = keys.some(k => [
+            'pnl', 'net_pnl', 'gross', 'gross_pnl', 'realized_pnl', 'rpnl',
+            'symbol', 'trd_sym', 'trdsym', 'trading_symbol', 'option', 'buy_price', 'entry', 'avg_prc'
+          ].includes(k));
+
           if (isTrade) {
-            const sym = node.symbol || node.trd_sym || node.option || node.contract || 'Option';
-            const dt = String(node.datetime || node.date || node.entry_time || node.trade_date || node.timestamp || dateHint || '').trim();
-            const gross = Number(node.gross ?? node.gross_pnl ?? node.pnl ?? node.net_pnl ?? 0) || 0;
+            const sym = node.symbol || node.trd_sym || node.trdSym || node.trading_symbol || node.option || node.contract || 'Option';
+            const rawDt = node.datetime || node.date || node.entry_time || node.trade_date || node.ord_ent_tm || node.flDt || node.timestamp || dateHint || '';
+            const dateOnly = parseFlexibleDate(rawDt);
+            const gross = Number(node.gross ?? node.gross_pnl ?? node.pnl ?? node.realized_pnl ?? node.rpnl ?? node.net_pnl ?? 0) || 0;
             const fee = Number(node.fee ?? node.brokerage ?? 0) || 0;
             const net = node.net_pnl !== undefined ? Number(node.net_pnl) : (gross - fee);
+
             rows.push({
-              datetime: dt,
-              date: dt.slice(0, 10),
+              datetime: rawDt ? String(rawDt) : dateOnly,
+              date: dateOnly,
               index: String(node.index || node.underlying || detectIndex(sym)).toUpperCase(),
               symbol: String(sym),
-              qty: Number(node.qty ?? node.quantity ?? 1) || 1,
-              buy: Number(node.entry ?? node.buy_price ?? node.avg_buy ?? 0) || 0,
+              qty: Number(node.qty ?? node.quantity ?? node.flQty ?? node.netQty ?? 1) || 1,
+              buy: Number(node.entry ?? node.buy_price ?? node.avg_buy ?? node.avg_prc ?? node.flPrc ?? 0) || 0,
               sell: Number(node.exit ?? node.sell_price ?? node.avg_sell ?? 0) || 0,
               gross,
               fee,
@@ -378,12 +402,15 @@
               tag: String(node.mistake || node.reason || node.strategy || node.tag || node.status || 'Live')
             });
           } else {
-            Object.entries(node).forEach(([k, v]) => walk(v, /^\d{4}-\d{2}-\d{2}/.test(k) ? k : dateHint));
+            Object.entries(node).forEach(([k, v]) => {
+              const nextHint = (/^\d{4}-\d{2}-\d{2}/.test(k) || /^\d{1,2}[-\s][A-Za-z]{3}[-\s]\d{4}/.test(k)) ? k : dateHint;
+              walk(v, nextHint);
+            });
           }
         }
       };
       walk(val);
-      return rows.filter(r => r.date);
+      return rows;
     }
 
     function setSyncUI(isLive, msg) {
@@ -405,6 +432,7 @@
       }
     }
 
+    // Read Firebase Root ('/') so it finds /journal, /trades, /positions automatically
     function connectFirebase(manual = false) {
       const icon = document.getElementById('refreshIcon');
       icon.classList.add('animate-spin');
@@ -413,19 +441,38 @@
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
 
-        onValue(ref(db, 'journal'), (snapshot) => {
-          allTrades = extractTrades(snapshot.val());
+        onValue(ref(db, '/'), (snapshot) => {
+          const rootData = snapshot.val();
+          if (!rootData) {
+            allTrades = [];
+            setSyncUI(false, 'Firebase DB bilkul khali hai (sync.yml run karein)');
+            icon.classList.remove('animate-spin');
+            renderAll();
+            return;
+          }
+
+          const target = rootData.journal || rootData.trades || rootData.positions || rootData;
+          allTrades = extractTrades(target);
+
+          if (rootData.meta) {
+            const updated = rootData.meta.updated_at || rootData.meta.last_sync || new Date().toLocaleString('en-IN');
+            document.getElementById('lastSyncText').textContent = `Last Sync: ${updated}`;
+            document.getElementById('metaUpdatedAt').textContent = `Updated: ${updated}`;
+            document.getElementById('metaSummaryBox').textContent = rootData.meta.summary || 'Firebase /meta connected.';
+          }
+
           if (allTrades.length > 0) {
             setSyncUI(true, `Live • ${allTrades.length} trades synced`);
             const latest = [...allTrades].sort((a, b) => b.date.localeCompare(a.date))[0].date;
-            if (latest.length >= 7) {
+            if (latest && latest.length >= 7) {
               calYear = parseInt(latest.slice(0, 4), 10);
               calMonth = parseInt(latest.slice(5, 7), 10) - 1;
               selectedCalDate = latest;
             }
             if (manual) showToast(`Synced ${allTrades.length} live trades`);
           } else {
-            setSyncUI(false, 'Connected • /journal node empty');
+            const foundNodes = Object.keys(rootData).join(', ');
+            setSyncUI(false, `Nodes mile: [${foundNodes}] — trade fields match nahi hue`);
           }
           icon.classList.remove('animate-spin');
           renderAll();
@@ -435,16 +482,6 @@
           showToast(`Firebase Error: ${err.message}`, true);
           icon.classList.remove('animate-spin');
           renderAll();
-        });
-
-        onValue(ref(db, 'meta'), (snapshot) => {
-          const meta = snapshot.val();
-          if (meta) {
-            const updated = meta.updated_at || meta.last_sync || new Date().toLocaleString('en-IN');
-            document.getElementById('lastSyncText').textContent = `Last Sync: ${updated}`;
-            document.getElementById('metaUpdatedAt').textContent = `Updated: ${updated}`;
-            document.getElementById('metaSummaryBox').textContent = meta.summary || 'Firebase /meta node connected.';
-          }
         });
       } catch (e) {
         allTrades = [];
