@@ -19,7 +19,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install packages
-        run: pip install pandas pyotp firebase-admin "git+https://github.com/Kotak-Neo/Kotak-neo-api-v2.git@v2.0.1#egg=neo_api_client"
+        run: pip install pandas pyotp firebase-admin kotakneoapi
 
       - name: Fetch and Push Trades
         env:
