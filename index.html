@@ -116,8 +116,8 @@
           <label for="indexFilter" class="block text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 mb-1">Index</label>
           <select id="indexFilter" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="ALL">All Indices</option>
-            <option value="NIFTY">NIFTY</option>
             <option value="SENSEX">SENSEX</option>
+            <option value="NIFTY">NIFTY</option>
             <option value="BANKNIFTY">BANKNIFTY</option>
             <option value="FINNIFTY">FINNIFTY</option>
             <option value="OTHER">Other</option>
@@ -150,7 +150,7 @@
       <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Net P&amp;L</span>
-          <span id="kpiFeeBadge" class="text-[10px] font-semibold text-amber-500 font-num">Fee: ₹0</span>
+          <span id="kpiFeeBadge" class="text-[10px] font-semibold text-amber-500 font-num">Charges: ₹0</span>
         </div>
         <div id="kpiNetPnl" class="mt-2 text-xl sm:text-2xl font-bold font-num">₹0</div>
         <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Gross: <span id="kpiGrossPnl" class="font-num">₹0</span></p>
@@ -200,8 +200,8 @@
             <div id="indexSplitContainer" class="space-y-2.5"></div>
           </div>
           <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex justify-between">
-            <span>Best Trade: <strong id="kpiBestTrade" class="font-num text-emerald-500">₹0</strong></span>
-            <span>Worst Trade: <strong id="kpiWorstTrade" class="font-num text-rose-500">₹0</strong></span>
+            <span>Best: <strong id="kpiBestTrade" class="font-num text-emerald-500">₹0</strong></span>
+            <span>Worst: <strong id="kpiWorstTrade" class="font-num text-rose-500">₹0</strong></span>
           </div>
         </div>
       </div>
@@ -245,23 +245,24 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-sm sm:text-base font-bold">Live Tradebook</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Click any column header to sort • Search symbols, dates, or tags</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Click any column header to sort • Search symbols or dates</p>
           </div>
-          <input id="tradeSearchInput" type="text" placeholder="Search symbol, date, tag..."
+          <input id="tradeSearchInput" type="text" placeholder="Search symbol, date, index..."
             class="w-full sm:w-64 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[780px]">
+          <table class="w-full text-left border-collapse min-w-[820px]">
             <thead>
               <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th data-sort="datetime" class="sortable-th py-2.5 px-3 cursor-pointer hover:text-blue-500">Date/Time ↕</th>
+                <th data-sort="datetime" class="sortable-th py-2.5 px-3 cursor-pointer hover:text-blue-500">Date ↕</th>
+                <th class="py-2.5 px-3">Time (In → Out)</th>
                 <th data-sort="index" class="sortable-th py-2.5 px-3 cursor-pointer hover:text-blue-500">Index ↕</th>
                 <th class="py-2.5 px-3">Symbol</th>
                 <th class="py-2.5 px-3 text-right">Qty</th>
-                <th class="py-2.5 px-3 text-right">Buy</th>
-                <th class="py-2.5 px-3 text-right">Sell</th>
+                <th class="py-2.5 px-3 text-right">Fills</th>
+                <th data-sort="gross" class="sortable-th py-2.5 px-3 text-right cursor-pointer hover:text-blue-500">Gross P&amp;L ↕</th>
+                <th class="py-2.5 px-3 text-right">Charges</th>
                 <th data-sort="net" class="sortable-th py-2.5 px-3 text-right cursor-pointer hover:text-blue-500">Net P&amp;L ↕</th>
-                <th class="py-2.5 px-3">Tag / Note</th>
               </tr>
             </thead>
             <tbody id="tradebookBody" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs"></tbody>
@@ -274,10 +275,10 @@
     <section id="tab-insights" class="tab-section hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-          <h2 class="text-sm sm:text-base font-bold">Daily Sync &amp; AI Notes</h2>
+          <h2 class="text-sm sm:text-base font-bold">Daily Sync Info</h2>
           <p id="metaUpdatedAt" class="text-[11px] text-slate-500 dark:text-slate-400">From Firebase /meta node</p>
           <div id="metaSummaryBox" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-xs sm:text-sm leading-relaxed">
-            No summary available yet.
+            Live sync active.
           </div>
         </div>
         <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
@@ -289,7 +290,7 @@
 
   </main>
 
-  <!-- MOBILE BOTTOM NAV (OnePlus 7T Friendly) -->
+  <!-- MOBILE BOTTOM NAV -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5">
     <div class="grid grid-cols-4 gap-1">
       <button data-tab="overview" class="mobile-nav-tab flex flex-col items-center py-1.5 rounded-xl text-[11px] font-medium transition">Overview</button>
@@ -349,68 +350,38 @@
       return 'OTHER';
     }
 
-    // Auto Date Parser (handles 2026-12-31, 31-Dec-2026, 31/12/2026, etc.)
-    function parseFlexibleDate(raw) {
-      const s = String(raw || '').trim();
-      if (!s) return new Date().toISOString().slice(0, 10);
-      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
-      const dMonY = s.match(/^(\d{1,2})[-\s]([A-Za-z]{3})[-\s](\d{4})/);
-      if (dMonY) {
-        const months = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' };
-        const m = months[dMonY[2].toLowerCase()] || '01';
-        return `${dMonY[3]}-${m}-${String(dMonY[1]).padStart(2, '0')}`;
-      }
-      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-      if (dmy) return `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
-      return s.slice(0, 10);
+    // Exact Mapper for your Firebase structure: Date, Entry_Time, Exit_Time, Index, Symbol, Total_Qty, Fills, Gross_PnL, Est_Charges, Net_PnL
+    function mapTradeNode(node) {
+      if (!node || typeof node !== 'object') return null;
+      const sym = node.Symbol || node.symbol || node.trdSym || 'Option';
+      const dateStr = String(node.Date || node.date || '').slice(0, 10);
+      if (!dateStr) return null;
+
+      const entryTime = String(node.Entry_Time || '');
+      const exitTime = String(node.Exit_Time || '');
+      const gross = Number(node.Gross_PnL ?? node.gross_pnl ?? node.gross ?? 0) || 0;
+      const charges = Number(node.Est_Charges ?? node.est_charges ?? node.fee ?? 0) || 0;
+      const net = node.Net_PnL !== undefined ? Number(node.Net_PnL) : (gross - charges);
+
+      return {
+        datetime: entryTime ? `${dateStr} ${entryTime}` : dateStr,
+        date: dateStr,
+        entryTime,
+        exitTime,
+        index: String(node.Index || node.index || detectIndex(sym)).toUpperCase(),
+        symbol: String(sym),
+        qty: Number(node.Total_Qty ?? node.qty ?? 1) || 1,
+        fills: Number(node.Fills ?? node.Trades ?? 1) || 1,
+        gross,
+        fee: charges,
+        net
+      };
     }
 
-    // Smart Extractor (scans any node name and field name)
-    function extractTrades(val) {
-      if (!val) return [];
-      const rows = [];
-      const walk = (node, dateHint = '') => {
-        if (Array.isArray(node)) {
-          node.forEach(item => walk(item, dateHint));
-        } else if (node && typeof node === 'object') {
-          const keys = Object.keys(node).map(k => k.toLowerCase());
-          const isTrade = keys.some(k => [
-            'pnl', 'net_pnl', 'gross', 'gross_pnl', 'realized_pnl', 'rpnl',
-            'symbol', 'trd_sym', 'trdsym', 'trading_symbol', 'option', 'buy_price', 'entry', 'avg_prc'
-          ].includes(k));
-
-          if (isTrade) {
-            const sym = node.symbol || node.trd_sym || node.trdSym || node.trading_symbol || node.option || node.contract || 'Option';
-            const rawDt = node.datetime || node.date || node.entry_time || node.trade_date || node.ord_ent_tm || node.flDt || node.timestamp || dateHint || '';
-            const dateOnly = parseFlexibleDate(rawDt);
-            const gross = Number(node.gross ?? node.gross_pnl ?? node.pnl ?? node.realized_pnl ?? node.rpnl ?? node.net_pnl ?? 0) || 0;
-            const fee = Number(node.fee ?? node.brokerage ?? 0) || 0;
-            const net = node.net_pnl !== undefined ? Number(node.net_pnl) : (gross - fee);
-
-            rows.push({
-              datetime: rawDt ? String(rawDt) : dateOnly,
-              date: dateOnly,
-              index: String(node.index || node.underlying || detectIndex(sym)).toUpperCase(),
-              symbol: String(sym),
-              qty: Number(node.qty ?? node.quantity ?? node.flQty ?? node.netQty ?? 1) || 1,
-              buy: Number(node.entry ?? node.buy_price ?? node.avg_buy ?? node.avg_prc ?? node.flPrc ?? 0) || 0,
-              sell: Number(node.exit ?? node.sell_price ?? node.avg_sell ?? 0) || 0,
-              gross,
-              fee,
-              net,
-              tag: String(node.mistake || node.reason || node.strategy || node.tag || node.status || 'Live')
-            });
-          } else {
-            Object.entries(node).forEach(([k, v]) => {
-              const nextHint = (/^\d{4}-\d{2}-\d{2}/.test(k) || /^\d{1,2}[-\s][A-Za-z]{3}[-\s]\d{4}/.test(k)) ? k : dateHint;
-              walk(v, nextHint);
-            });
-          }
-        }
-      };
-      walk(val);
-      return rows;
+    function extractAllTrades(data) {
+      if (!data) return [];
+      const list = Array.isArray(data) ? data : Object.values(data);
+      return list.map(mapTradeNode).filter(Boolean);
     }
 
     function setSyncUI(isLive, msg) {
@@ -418,7 +389,7 @@
       const dot = document.getElementById('syncDot');
       const pill = document.getElementById('dataSourcePill');
       document.getElementById('syncText').textContent = msg;
-      document.getElementById('mobileSyncText').innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-rose-500'}"></span> ${isLive ? 'Firebase Live' : 'Check DB'}`;
+      document.getElementById('mobileSyncText').innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-amber-500'}"></span> ${isLive ? 'Firebase Live' : 'Check DB'}`;
       if (isLive) {
         badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
@@ -432,47 +403,42 @@
       }
     }
 
-    // Read Firebase Root ('/') so it finds /journal, /trades, /positions automatically
     function connectFirebase(manual = false) {
       const icon = document.getElementById('refreshIcon');
       icon.classList.add('animate-spin');
-
       try {
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
 
         onValue(ref(db, '/'), (snapshot) => {
-          const rootData = snapshot.val();
-          if (!rootData) {
+          const root = snapshot.val();
+          if (!root) {
             allTrades = [];
-            setSyncUI(false, 'Firebase DB bilkul khali hai (sync.yml run karein)');
+            setSyncUI(false, 'Firebase DB empty');
             icon.classList.remove('animate-spin');
             renderAll();
             return;
           }
 
-          const target = rootData.journal || rootData.trades || rootData.positions || rootData;
-          allTrades = extractTrades(target);
+          allTrades = extractAllTrades(root.journal);
 
-          if (rootData.meta) {
-            const updated = rootData.meta.updated_at || rootData.meta.last_sync || new Date().toLocaleString('en-IN');
-            document.getElementById('lastSyncText').textContent = `Last Sync: ${updated}`;
-            document.getElementById('metaUpdatedAt').textContent = `Updated: ${updated}`;
-            document.getElementById('metaSummaryBox').textContent = rootData.meta.summary || 'Firebase /meta connected.';
+          if (root.meta && root.meta.last_sync) {
+            document.getElementById('lastSyncText').textContent = `Last Sync: ${root.meta.last_sync}`;
+            document.getElementById('metaUpdatedAt').textContent = `Last Sync: ${root.meta.last_sync}`;
+            document.getElementById('metaSummaryBox').textContent = `Connected to kotak-journal (Singapore). Total records synced: ${allTrades.length}.`;
           }
 
           if (allTrades.length > 0) {
             setSyncUI(true, `Live • ${allTrades.length} trades synced`);
             const latest = [...allTrades].sort((a, b) => b.date.localeCompare(a.date))[0].date;
-            if (latest && latest.length >= 7) {
+            if (latest.length >= 7) {
               calYear = parseInt(latest.slice(0, 4), 10);
               calMonth = parseInt(latest.slice(5, 7), 10) - 1;
               selectedCalDate = latest;
             }
             if (manual) showToast(`Synced ${allTrades.length} live trades`);
           } else {
-            const foundNodes = Object.keys(rootData).join(', ');
-            setSyncUI(false, `Nodes mile: [${foundNodes}] — trade fields match nahi hue`);
+            setSyncUI(false, 'No valid trades in /journal');
           }
           icon.classList.remove('animate-spin');
           renderAll();
@@ -496,7 +462,6 @@
       const range = document.getElementById('dateRangeFilter').value;
       const today = new Date().toISOString().slice(0, 10);
       const nowMs = Date.now();
-
       return allTrades.filter(t => {
         if (idx !== 'ALL' && t.index !== idx) return false;
         if (range === 'TODAY' && t.date !== today) return false;
@@ -533,7 +498,7 @@
       netEl.textContent = formatINR(net);
       netEl.className = `mt-2 text-xl sm:text-2xl font-bold font-num ${net >= 0 ? 'text-emerald-500' : 'text-rose-500'}`;
       document.getElementById('kpiGrossPnl').textContent = formatINR(gross);
-      document.getElementById('kpiFeeBadge').textContent = `Fee: -₹${Math.round(fees).toLocaleString('en-IN')}`;
+      document.getElementById('kpiFeeBadge').textContent = `Charges: -₹${Math.round(fees).toLocaleString('en-IN')}`;
       document.getElementById('kpiWinRate').textContent = `${winRate}%`;
       document.getElementById('kpiWinBar').style.width = `${winRate}%`;
       document.getElementById('kpiWinLoss').textContent = `${wins}W / ${losses}L`;
@@ -552,7 +517,7 @@
       const chrono = [...trades].sort((a, b) => a.datetime.localeCompare(b.datetime));
       const labels = ['Start'], values = [0];
       let eq = 0;
-      chrono.forEach(t => { eq += t.net; labels.push(t.date.slice(5)); values.push(Math.round(eq)); });
+      chrono.forEach(t => { eq += t.net; labels.push(`${t.date.slice(5)} ${t.exitTime || ''}`.trim()); values.push(Math.round(eq)); });
       const finalEq = values[values.length - 1];
       const color = finalEq >= 0 ? '#10b981' : '#ef4444';
 
@@ -564,7 +529,7 @@
           datasets: [{
             data: values, borderColor: color,
             backgroundColor: finalEq >= 0 ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)',
-            fill: true, tension: 0.3, borderWidth: 2.5, pointRadius: values.length > 30 ? 0 : 3
+            fill: true, tension: 0.3, borderWidth: 2.5, pointRadius: values.length > 30 ? 0 : 4
           }]
         },
         options: {
@@ -579,7 +544,7 @@
     }
 
     function renderIndexSplit(trades) {
-      const indices = ['NIFTY', 'SENSEX', 'BANKNIFTY', 'FINNIFTY', 'OTHER'];
+      const indices = ['SENSEX', 'NIFTY', 'BANKNIFTY', 'FINNIFTY', 'OTHER'];
       document.getElementById('indexSplitContainer').innerHTML = indices.map(idx => {
         const list = trades.filter(t => t.index === idx);
         if (!list.length) return '';
@@ -626,28 +591,29 @@
       document.getElementById('sidePanelTrades').innerHTML = dayTrades.map(t => `
         <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
           <div class="flex justify-between"><div class="text-xs font-bold">${t.symbol}</div><div class="font-num text-xs font-bold ${t.net >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatINR(t.net)}</div></div>
-          <div class="text-[11px] text-slate-500 mt-1">Qty: ${t.qty} • ${t.tag}</div>
+          <div class="text-[11px] text-slate-500 mt-1">${t.entryTime} → ${t.exitTime} • Qty: ${t.qty} • Charges: -₹${t.fee}</div>
         </div>`).join('') || `<div class="text-xs text-slate-500 py-6 text-center">No trades on this date.</div>`;
     }
 
     function renderTradebook(trades) {
       const q = document.getElementById('tradeSearchInput').value.trim().toLowerCase();
-      let list = trades.filter(t => !q || `${t.datetime} ${t.index} ${t.symbol} ${t.tag}`.toLowerCase().includes(q));
+      let list = trades.filter(t => !q || `${t.date} ${t.index} ${t.symbol}`.toLowerCase().includes(q));
       list.sort((a, b) => {
         const va = a[sortKey], vb = b[sortKey];
         return typeof va === 'number' ? (sortDir === 'asc' ? va - vb : vb - va) : (sortDir === 'asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va)));
       });
       document.getElementById('tradebookBody').innerHTML = list.map(t => `
         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-          <td class="py-2.5 px-3 font-num whitespace-nowrap">${t.datetime}</td>
+          <td class="py-2.5 px-3 font-num whitespace-nowrap">${t.date}</td>
+          <td class="py-2.5 px-3 font-num whitespace-nowrap text-slate-400">${t.entryTime || '-'} → ${t.exitTime || '-'}</td>
           <td class="py-2.5 px-3 font-bold">${t.index}</td>
           <td class="py-2.5 px-3 font-num">${t.symbol}</td>
           <td class="py-2.5 px-3 text-right font-num">${t.qty}</td>
-          <td class="py-2.5 px-3 text-right font-num">₹${t.buy.toFixed(1)}</td>
-          <td class="py-2.5 px-3 text-right font-num">₹${t.sell.toFixed(1)}</td>
+          <td class="py-2.5 px-3 text-right font-num">${t.fills}</td>
+          <td class="py-2.5 px-3 text-right font-num ${t.gross >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatINR(t.gross)}</td>
+          <td class="py-2.5 px-3 text-right font-num text-amber-500">-₹${Math.round(t.fee)}</td>
           <td class="py-2.5 px-3 text-right font-num font-bold ${t.net >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatINR(t.net)}</td>
-          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-500/10 text-blue-500">${t.tag}</span></td>
-        </tr>`).join('') || `<tr><td colspan="8" class="py-8 text-center text-slate-500">No trades found.</td></tr>`;
+        </tr>`).join('') || `<tr><td colspan="9" class="py-8 text-center text-slate-500">No trades found.</td></tr>`;
     }
 
     function renderDiscipline(trades) {
