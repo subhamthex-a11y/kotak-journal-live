@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kotak Neo Journal</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; padding: 16px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    h1 { font-size: 1.3rem; margin: 0; }
+    .muted { color: #8b949e; font-size: 0.85rem; }
+    select { background: #161b22; color: #e6edf3; border: 1px solid #30363d; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
+    .label { font-size: 0.72rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; }
+    .val { font-size: 1.3rem; font-weight: 700; margin-top: 4px; }
+    .pos { color: #089981; }
+    .neg { color: #f23645; }
+    table { width: 100%; border-collapse: collapse; background: #161b22; border-radius: 8px; overflow: hidden; border: 1px solid #30363d; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #21262d; font-size: 0.85rem; }
+    th { background: #1c2128; color: #8b949e; font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>📈 Kotak Neo Journal</h1>
+        <div class="muted" id="lastSync">Connecting to Firebase...</div>
+      </div>
+      <select id="dateSelect"></select>
+    </div>
+
+    <div class="cards">
+      <div class="card"><div class="label">Net P&L</div><div class="val" id="netPnl">₹0</div></div>
+      <div class="card"><div class="label">Gross P&L</div><div class="val" id="grossPnl">₹0</div></div>
+      <div class="card"><div class="label">Trades</div><div class="val" id="totalTrades">0</div></div>
+      <div class="card"><div class="label">Est. Charges</div><div class="val" id="totalCharges">₹0</div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Index</th>
+            <th>Symbol</th>
+            <th>Qty</th>
+            <th>Trades</th>
+            <th>Gross</th>
+            <th>Charges</th>
+            <th>Net P&L</th>
+          </tr>
+        </thead>
+        <tbody id="tradesBody">
+          <tr><td colspan="8" class="muted">No data loaded yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const DB_URL = "YOUR_FIREBASE_DB_URL"; // e.g. https://kotak-journal-default-rtdb.asia-southeast1.firebasedatabase.app
+    let journalData = {};
+
+    async function loadData() {
+      try {
+        const res = await fetch(`${DB_URL}/journal.json`);
+        journalData = (await res.json()) || {};
+        const syncRes = await fetch(`${DB_URL}/meta/last_sync.json`);
+        const lastSync = await syncRes.json();
+        document.getElementById("lastSync").textContent = lastSync ? `Last sync: ${lastSync}` : "Ready";
+
+        const dates = Object.keys(journalData).sort().reverse();
+        const sel = document.getElementById("dateSelect");
+        sel.innerHTML = dates.map(d => `<option value="${d}">${d}</option>`).join("");
+        if (dates.length) renderDate(dates[0]);
+      } catch (e) {
+        document.getElementById("lastSync").textContent = "Database locked or URL incorrect.";
+      }
+    }
+
+    function renderDate(dateStr) {
+      const rows = journalData[dateStr] || [];
+      let net = 0, gross = 0, charges = 0, trades = 0;
+      rows.forEach(r => {
+        net += Number(r.Net_PnL || 0);
+        gross += Number(r.Gross_PnL || 0);
+        charges += Number(r.Est_Charges || 0);
+        trades += Number(r.Trades || 0);
+      });
+
+      const netEl = document.getElementById("netPnl");
+      netEl.textContent = `₹${net.toFixed(2)}`;
+      netEl.className = "val " + (net > 0 ? "pos" : net < 0 ? "neg" : "");
+      document.getElementById("grossPnl").textContent = `₹${gross.toFixed(2)}`;
+      document.getElementById("totalTrades").textContent = trades;
+      document.getElementById("totalCharges").textContent = `₹${charges.toFixed(2)}`;
+
+      document.getElementById("tradesBody").innerHTML = rows.map(r => {
+        const cls = r.Net_PnL > 0 ? "pos" : r.Net_PnL < 0 ? "neg" : "";
+        return `<tr>
+          <td>${r.Entry_Time || "-"}</td>
+          <td>${r.Index}</td>
+          <td>${r.Symbol}</td>
+          <td>${r.Total_Qty}</td>
+          <td>${r.Trades}</td>
+          <td>₹${Number(r.Gross_PnL).toFixed(2)}</td>
+          <td>₹${Number(r.Est_Charges).toFixed(2)}</td>
+          <td class="${cls}">₹${Number(r.Net_PnL).toFixed(2)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    document.getElementById("dateSelect").addEventListener("change", e => renderDate(e.target.value));
+    loadData();
+  </script>
+</body>
+</html>
