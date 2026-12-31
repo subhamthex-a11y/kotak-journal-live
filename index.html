@@ -304,15 +304,15 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // 👇 Yahan apne Firebase project ('kotak-journal') ki asli details paste karein
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT_ID.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      apiKey: "AIzaSyBMDevZ-OjRFNdeLgGlMAhR0Bq50by4opY",
+      authDomain: "kotak-journal.firebaseapp.com",
+      databaseURL: "https://kotak-journal-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "kotak-journal",
+      storageBucket: "kotak-journal.firebasestorage.app",
+      messagingSenderId: "41807467585",
+      appId: "1:41807467585:web:a908a0351e8771b347a2c0",
+      measurementId: "G-HR5F19K47F"
     };
 
     let allTrades = [];
@@ -391,7 +391,7 @@
       const dot = document.getElementById('syncDot');
       const pill = document.getElementById('dataSourcePill');
       document.getElementById('syncText').textContent = msg;
-      document.getElementById('mobileSyncText').innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-rose-500'}"></span> ${isLive ? 'Firebase Live' : 'Check Config'}`;
+      document.getElementById('mobileSyncText').innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-rose-500'}"></span> ${isLive ? 'Firebase Live' : 'Check DB'}`;
       if (isLive) {
         badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
@@ -408,14 +408,6 @@
     function connectFirebase(manual = false) {
       const icon = document.getElementById('refreshIcon');
       icon.classList.add('animate-spin');
-
-      if (!firebaseConfig.databaseURL || firebaseConfig.databaseURL.includes('YOUR_PROJECT_ID')) {
-        allTrades = [];
-        setSyncUI(false, 'Paste Firebase Config in index.html');
-        icon.classList.remove('animate-spin');
-        renderAll();
-        return;
-      }
 
       try {
         const app = initializeApp(firebaseConfig);
