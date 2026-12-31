@@ -1,553 +1,939 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kotak Neo Journal</title>
+  <title>Strategy Arena — Firebase Live Dashboard</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Fonts: Inter + JetBrains Mono for crisp numeric alignment -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            arena: {
+              bg: '#090d16',
+              card: '#111827',
+              border: '#1f2937',
+              accent: '#3b82f6',
+              profit: '#10b981',
+              loss: '#ef4444'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
   <style>
-    :root {
-      --bg: #0b0e14;
-      --surface: #121722;
-      --surface-2: #19202e;
-      --border: #252f42;
-      --text: #e6edf3;
-      --muted: #8b9bb4;
-      --pos: #10b981;
-      --pos-bg: rgba(16, 185, 129, 0.14);
-      --neg: #f43f5e;
-      --neg-bg: rgba(244, 63, 94, 0.14);
-      --accent: #3b82f6;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    }
-
-    [data-theme="light"] {
-      --bg: #f3f6fa;
-      --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-      --pos: #059669;
-      --pos-bg: rgba(5, 150, 105, 0.12);
-      --neg: #e11d48;
-      --neg-bg: rgba(225, 29, 72, 0.10);
-      --accent: #2563eb;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-    }
-
-    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-      transition: background 0.2s, color 0.2s;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
-
-    .container { max-width: 1120px; margin: 0 auto; }
-
-    /* Top Bar */
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 18px;
-      padding: 14px 18px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: var(--shadow);
-    }
-
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 38px; height: 38px; border-radius: 10px;
-      background: linear-gradient(135deg, #2563eb, #10b981);
-      display: grid; place-items: center;
-      font-weight: 800; font-size: 1rem; color: #fff;
-    }
-    h1 { font-size: 1.15rem; margin: 0; font-weight: 700; }
-    .sync-status { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pos); display: inline-block; }
-
-    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    select, button {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      cursor: pointer;
-      outline: none;
-    }
-    select:hover, button:hover { border-color: var(--accent); }
-    .btn-theme { font-size: 0.9rem; padding: 8px 11px; }
-
-    /* Tabs */
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-    }
-    .tab-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--muted);
-      font-weight: 600;
-      padding: 7px 14px;
-      border-radius: 8px;
-    }
-    .tab-btn.active {
-      background: var(--surface);
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    /* Hero + KPI Grid */
-    .grid-top {
-      display: grid;
-      grid-template-columns: 1.2fr 2fr;
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-    @media (max-width: 780px) { .grid-top { grid-template-columns: 1fr; } }
-
-    .hero-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .hero-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; font-weight: 600; }
-    .hero-val { font-size: 2.2rem; font-weight: 800; margin: 6px 0 10px; letter-spacing: -0.5px; }
-    .hero-sub { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
-    .hero-sub b { color: var(--text); }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-    }
-    @media (max-width: 520px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-    .kpi .label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
-    .kpi .val { font-size: 1.25rem; font-weight: 700; margin-top: 6px; }
-    .kpi .mini { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
-
-    .pos { color: var(--pos) !important; }
-    .neg { color: var(--neg) !important; }
-
-    /* Panels */
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
-    }
-    .panel-head {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .panel-title { font-size: 0.95rem; font-weight: 700; }
-
-    /* Calendar Heatmap */
-    .cal-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-      gap: 10px;
-      padding: 16px;
-    }
-    .day-box {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      cursor: pointer;
-      transition: transform 0.12s, border-color 0.12s;
-    }
-    .day-box:hover { transform: translateY(-2px); border-color: var(--accent); }
-    .day-box.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-    .day-box.win { background: var(--pos-bg); border-color: rgba(16, 185, 129, 0.35); }
-    .day-box.loss { background: var(--neg-bg); border-color: rgba(244, 63, 94, 0.35); }
-    .day-date { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
-    .day-pnl { font-size: 0.95rem; font-weight: 700; margin-top: 4px; }
-    .day-tr { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
-
-    /* Table */
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 680px; }
-    th, td {
-      padding: 11px 14px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.84rem;
-    }
-    th {
-      background: var(--surface-2);
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: var(--surface-2); }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 0.72rem;
-      font-weight: 600;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-    }
-    .pnl-pill {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 6px;
-      font-weight: 700;
+    .font-num {
+      font-family: 'JetBrains Mono', monospace;
       font-variant-numeric: tabular-nums;
     }
-    .pnl-pill.win { background: var(--pos-bg); color: var(--pos); }
-    .pnl-pill.loss { background: var(--neg-bg); color: var(--neg); }
-
-    .hidden { display: none !important; }
-    .empty { padding: 28px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
   </style>
 </head>
-<body>
-  <div class="container">
-    <!-- Top Header -->
-    <div class="topbar">
-      <div class="brand">
-        <div class="logo">KN</div>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 min-h-screen pb-24 md:pb-10 transition-colors duration-200">
+
+  <!-- ==========================================
+       STICKY TOP HEADER
+  =========================================== -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-[#090d16]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+
+      <!-- Brand & Sync Badge -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-600/25">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M17 7h4v4" />
+          </svg>
+        </div>
         <div>
-          <h1>Kotak Neo Journal</h1>
-          <div class="sync-status">
-            <span class="dot" id="statusDot"></span>
-            <span id="lastSync">Connecting to Firebase...</span>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight">Strategy Arena</h1>
+            <span id="syncStatusBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="syncText">Connecting Firebase Realtime DB...</span>
+            </span>
+          </div>
+          <p id="mobileSyncText" class="sm:hidden text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Firebase Live Sync
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Reconnect + Theme Toggle -->
+      <div class="flex items-center gap-2">
+        <button id="refreshBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs font-semibold transition">
+          <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Reconnect DB</span>
+          <span class="sm:hidden">Sync</span>
+        </button>
+
+        <button id="themeToggle" type="button" title="Toggle Dark/Light Mode"
+          class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 transition">
+          <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- DESKTOP NAVIGATION TABS -->
+    <nav class="hidden md:block border-t border-slate-200/70 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#0d1321]">
+      <div class="max-w-7xl mx-auto px-6 py-2 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <button data-tab="overview" class="nav-tab px-4 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+            Overview
+          </button>
+          <button data-tab="calendar" class="nav-tab px-4 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            P&amp;L Calendar
+          </button>
+          <button data-tab="tradebook" class="nav-tab px-4 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+            Tradebook
+          </button>
+          <button data-tab="ai" class="nav-tab px-4 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+            AI Analyst
+          </button>
+        </div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+          Capital: ₹10,000 • Brokerage: ₹0 (API) / ₹40 (Paper) • Firebase Live
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastBox" class="fixed top-16 right-4 z-50 hidden max-w-xs bg-slate-900 dark:bg-slate-800 text-white text-xs px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2">
+    <span id="toastDot" class="w-2 h-2 rounded-full bg-blue-400"></span>
+    <span id="toastMsg">Ready</span>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-5 space-y-5">
+
+    <!-- INSTANT FILTERS BAR -->
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="relative flex-1 sm:flex-none min-w-[140px]">
+          <label for="indexFilter" class="block text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 mb-1">Index</label>
+          <select id="indexFilter" class="w-full appearance-none bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium rounded-xl pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <option value="ALL">All Indices</option>
+            <option value="NIFTY">NIFTY</option>
+            <option value="BANKNIFTY">BANKNIFTY</option>
+            <option value="FINNIFTY">FINNIFTY</option>
+            <option value="SENSEX">SENSEX</option>
+          </select>
+          <svg class="w-4 h-4 text-slate-500 absolute right-2.5 bottom-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+        </div>
+
+        <div class="relative flex-1 sm:flex-none min-w-[165px]">
+          <label for="strategyFilter" class="block text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 mb-1">Strategy Setup</label>
+          <select id="strategyFilter" class="w-full appearance-none bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium rounded-xl pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <option value="ALL">All Strategies</option>
+            <option value="EMA_9_21">EMA_9_21</option>
+            <option value="VWAP_Breakout">VWAP_Breakout</option>
+            <option value="ORB_15m">ORB_15m</option>
+            <option value="RSI_Reversal">RSI_Reversal</option>
+            <option value="Liquidity Sweep">Liquidity Sweep</option>
+          </select>
+          <svg class="w-4 h-4 text-slate-500 absolute right-2.5 bottom-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200 dark:border-slate-800">
+        <span id="dataSourcePill" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+          Demo Sample Data
+        </span>
+        <button id="resetFiltersBtn" type="button" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+          Reset Filters
+        </button>
+      </div>
+    </div>
+
+    <!-- TOP KPI CARDS -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Current Equity</span>
+          <span id="kpiReturnBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-500 font-num">+0.0%</span>
+        </div>
+        <div id="kpiEquity" class="mt-2 text-xl sm:text-2xl font-bold font-num">₹10,000</div>
+        <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Start Capital: <span class="font-num font-medium">₹10,000</span></p>
+      </div>
+
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Net P&amp;L</span>
+          <span class="text-[10px] font-semibold text-amber-500 font-num">After ₹40/T</span>
+        </div>
+        <div id="kpiNetPnl" class="mt-2 text-xl sm:text-2xl font-bold font-num text-emerald-500">+₹0</div>
+        <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Gross: <span id="kpiGrossPnl" class="font-num">₹0</span> • Fee: <span id="kpiFees" class="font-num text-amber-500">-₹0</span></p>
+      </div>
+
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Win Rate</span>
+        <div id="kpiWinRate" class="mt-2 text-xl sm:text-2xl font-bold font-num">0%</div>
+        <div class="mt-2 w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+          <div id="kpiWinBar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="kpiWinLoss" class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-num">0W / 0L</p>
+      </div>
+
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Trades</span>
+        <div id="kpiTotalTrades" class="mt-2 text-xl sm:text-2xl font-bold font-num text-blue-500">0</div>
+        <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Max Drawdown: <span id="kpiMaxDD" class="font-num font-semibold text-rose-500">-₹0</span></p>
+      </div>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-section space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold">Equity Curve (Starting ₹10,000)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Live Firebase Realtime DB feed • Updates instantly</p>
+            </div>
+            <span class="text-[11px] font-num px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">1:3 Target Model</span>
+          </div>
+          <div class="relative w-full h-64 sm:h-72">
+            <canvas id="equityChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Index Performance</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Net P&amp;L across tracked indices</p>
+            <div id="indexSplitContainer" class="space-y-2.5"></div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex justify-between">
+            <span>Profit Factor: <strong id="kpiProfitFactor" class="font-num text-blue-500">0.00</strong></span>
+            <span>Avg Trade: <strong id="kpiAvgTrade" class="font-num text-slate-700 dark:text-slate-200">₹0</strong></span>
           </div>
         </div>
       </div>
-      <div class="controls">
-        <select id="dateSelect" title="Select Date"></select>
-        <select id="indexFilter" title="Filter Index">
-          <option value="ALL">All Indices</option>
-        </select>
-        <button class="btn-theme" id="themeBtn" title="Toggle Dark/Light Theme">☀️</button>
+
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="mb-3">
+          <h2 class="text-sm sm:text-base font-bold">Strategy Leaderboard</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Ranked by Net P&amp;L across all 5 automated setups</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-2.5 px-3">Rank</th>
+                <th class="py-2.5 px-3">Strategy</th>
+                <th class="py-2.5 px-3 text-right">Trades</th>
+                <th class="py-2.5 px-3 text-right">Win Rate</th>
+                <th class="py-2.5 px-3 text-right">Avg R:R</th>
+                <th class="py-2.5 px-3 text-right">Net P&amp;L (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
       </div>
+    </section>
+
+    <!-- TAB 2: P&L CALENDAR -->
+    <section id="tab-calendar" class="tab-section hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <button id="prevMonthBtn" type="button" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+              </button>
+              <h2 id="calendarMonthTitle" class="text-sm sm:text-base font-bold min-w-[140px] text-center">December 2026</h2>
+              <button id="nextMonthBtn" type="button" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+              </button>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Profit</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span> Loss</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-2">
+            <div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col">
+          <div class="pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Selected Date</div>
+            <h3 id="sidePanelDateTitle" class="text-base font-bold mt-0.5">Tap a trading day</h3>
+            <p id="sidePanelSummary" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-num">Showing daily net P&amp;L and trades</p>
+          </div>
+          <div id="sidePanelTrades" class="mt-3 space-y-2.5 overflow-y-auto max-h-[380px] pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRADEBOOK -->
+    <section id="tab-tradebook" class="tab-section hidden space-y-4">
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Complete Tradebook</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Click any column header to sort • Real-time Firebase sync</p>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" /></svg>
+            <input id="tradeSearchInput" type="text" placeholder="Search symbol, strategy, exit..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[880px]">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th data-sort="datetime" class="sortable-th py-2.5 px-3 cursor-pointer hover:text-blue-500">Date/Time ↕</th>
+                <th data-sort="index" class="sortable-th py-2.5 px-3 cursor-pointer hover:text-blue-500">Index ↕</th>
+                <th data-sort="strategy" class="sortable-th py-2.5 px-3 cursor-pointer hover:text-blue-500">Strategy ↕</th>
+                <th class="py-2.5 px-3">Option</th>
+                <th class="py-2.5 px-3 text-right">Entry</th>
+                <th class="py-2.5 px-3 text-right">Exit</th>
+                <th data-sort="gross" class="sortable-th py-2.5 px-3 text-right cursor-pointer hover:text-blue-500">Gross P&amp;L ↕</th>
+                <th class="py-2.5 px-3 text-right">Fee</th>
+                <th data-sort="net" class="sortable-th py-2.5 px-3 text-right cursor-pointer hover:text-blue-500">Net P&amp;L ↕</th>
+                <th class="py-2.5 px-3">Exit Reason</th>
+              </tr>
+            </thead>
+            <tbody id="tradebookBody" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AI ANALYST -->
+    <section id="tab-ai" class="tab-section hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+              </div>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold">Daily Post-Market AI Summary</h2>
+                <p id="aiSummaryMeta" class="text-[11px] text-slate-500 dark:text-slate-400">Loaded from Firebase /meta node</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+              Gemini Powered
+            </span>
+          </div>
+          <div id="aiSummaryContent" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm leading-relaxed space-y-2"></div>
+          <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-2.5 text-xs text-emerald-800 dark:text-emerald-300">
+            <svg class="w-4 h-4 shrink-0 mt-0.5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+            <div>
+              <strong>Security Verified:</strong> Your API keys and Firebase Service Account stay securely inside <strong>GitHub Secrets</strong> / local PC. The browser only reads your Firebase nodes in real time.
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+          <h3 class="text-sm sm:text-base font-bold">Automated Rule Insights</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Calculated dynamically from active filter</p>
+          <div id="ruleInsightsContainer" class="space-y-2.5 pt-1"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MOBILE STICKY BOTTOM APP BAR -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5">
+    <div class="grid grid-cols-4 gap-1">
+      <button data-tab="overview" class="mobile-nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+        Overview
+      </button>
+      <button data-tab="calendar" class="mobile-nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+        Calendar
+      </button>
+      <button data-tab="tradebook" class="mobile-nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+        Trades
+      </button>
+      <button data-tab="ai" class="mobile-nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+        AI Analyst
+      </button>
     </div>
+  </nav>
 
-    <!-- Navigation Tabs -->
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="day">Day View</button>
-      <button class="tab-btn" data-tab="calendar">All Days / Calendar</button>
-    </div>
+  <!-- ==========================================
+       FIREBASE + APP SCRIPT (ES MODULE)
+  =========================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    <!-- Hero + KPIs -->
-    <div class="grid-top">
-      <div class="hero-card">
-        <div>
-          <div class="hero-label" id="heroLabel">Net P&L</div>
-          <div class="hero-val" id="netPnl">₹0.00</div>
-        </div>
-        <div class="hero-sub">
-          <span>Gross: <b id="grossPnl">₹0.00</b></span>
-          <span>Charges: <b id="totalCharges">₹0.00</b></span>
-          <span>Trades: <b id="totalTrades">0</b></span>
-        </div>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="label">Win Rate</div>
-          <div class="val" id="winRate">0%</div>
-          <div class="mini" id="winLossCount">0W / 0L</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Best Setup</div>
-          <div class="val pos" id="bestTrade">₹0.00</div>
-          <div class="mini" id="bestSym">-</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Worst Setup</div>
-          <div class="val neg" id="worstTrade">₹0.00</div>
-          <div class="mini" id="worstSym">-</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Avg Win</div>
-          <div class="val pos" id="avgWin">₹0.00</div>
-          <div class="mini">per winning row</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Avg Loss</div>
-          <div class="val neg" id="avgLoss">₹0.00</div>
-          <div class="mini">per losing row</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Profit Factor</div>
-          <div class="val" id="profitFactor">0.00</div>
-          <div class="mini">Gross W / |L|</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Calendar / All Days View -->
-    <div class="panel hidden" id="calendarPanel">
-      <div class="panel-head">
-        <div class="panel-title">Daily P&L History (Click any day to open)</div>
-        <div class="muted" id="overallSummary" style="font-size:0.8rem;color:var(--muted);"></div>
-      </div>
-      <div class="cal-grid" id="calGrid"></div>
-    </div>
-
-    <!-- Trades Table -->
-    <div class="panel" id="tablePanel">
-      <div class="panel-head">
-        <div class="panel-title" id="tableTitle">Executed Trades</div>
-        <div style="font-size:0.8rem;color:var(--muted);" id="rowCount">0 entries</div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Index</th>
-              <th>Symbol</th>
-              <th class="num">Qty</th>
-              <th class="num">Trades</th>
-              <th class="num">Gross</th>
-              <th class="num">Charges</th>
-              <th class="num">Net P&L</th>
-            </tr>
-          </thead>
-          <tbody id="tradesBody">
-            <tr><td colspan="8" class="empty">Loading trades from Firebase...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const DB_URL = "https://kotak-journal-default-rtdb.asia-southeast1.firebasedatabase.app";
-    let journalData = {};
-    let currentDate = "";
-
-    const fmtINR = (n) => {
-      const val = Number(n || 0);
-      const sign = val < 0 ? "-" : "";
-      return `${sign}₹${Math.abs(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    // 👇 YAHAN APNA FIREBASE CONFIG PASTE KAREIN (kotak-journal project se)
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
     };
 
-    // Theme Toggle
-    const themeBtn = document.getElementById("themeBtn");
-    const savedTheme = localStorage.getItem("kj_theme") || "dark";
-    document.documentElement.setAttribute("data-theme", savedTheme);
-    themeBtn.textContent = savedTheme === "dark" ? "☀️" : "🌙";
-    themeBtn.addEventListener("click", () => {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("kj_theme", next);
-      themeBtn.textContent = next === "dark" ? "☀️" : "🌙";
-    });
+    const START_CAPITAL = 10000;
+    const BROKERAGE_PER_TRADE = 40;
+    const STRATEGIES = ['EMA_9_21', 'VWAP_Breakout', 'ORB_15m', 'RSI_Reversal', 'Liquidity Sweep'];
+    const INDICES = ['NIFTY', 'BANKNIFTY', 'FINNIFTY', 'SENSEX'];
 
-    // Tab Switch
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const tab = btn.dataset.tab;
-        if (tab === "calendar") {
-          document.getElementById("calendarPanel").classList.remove("hidden");
-          renderCalendar();
-        } else {
-          document.getElementById("calendarPanel").classList.add("hidden");
-        }
-      });
-    });
+    const SAMPLE_TRADES = [
+      { datetime: '2026-12-08 09:32', index: 'NIFTY', strategy: 'ORB_15m', option: '24200 CE', entry: 110.0, exit: 146.0, qty: 25, gross: 900, reason: '1:3 Target' },
+      { datetime: '2026-12-08 11:15', index: 'BANKNIFTY', strategy: 'EMA_9_21', option: '51800 PE', entry: 215.0, exit: 195.0, qty: 15, gross: -300, reason: 'SL Hit' },
+      { datetime: '2026-12-11 09:28', index: 'NIFTY', strategy: 'Liquidity Sweep', option: '24150 CE', entry: 102.0, exit: 144.0, qty: 25, gross: 1050, reason: '1:3 Target' },
+      { datetime: '2026-12-16 10:50', index: 'SENSEX', strategy: 'Liquidity Sweep', option: '79800 PE', entry: 280.0, exit: 370.0, qty: 10, gross: 900, reason: '1:3 Target' },
+      { datetime: '2026-12-24 09:42', index: 'NIFTY', strategy: 'VWAP_Breakout', option: '24250 CE', entry: 112.0, exit: 148.0, qty: 25, gross: 900, reason: '1:3 Target' },
+      { datetime: '2026-12-30 09:34', index: 'NIFTY', strategy: 'ORB_15m', option: '24350 CE', entry: 108.0, exit: 144.0, qty: 25, gross: 900, reason: '1:3 Target' }
+    ];
 
-    async function loadData() {
-      try {
-        const [jRes, sRes] = await Promise.all([
-          fetch(`${DB_URL}/journal.json`),
-          fetch(`${DB_URL}/meta/last_sync.json`)
-        ]);
-        journalData = (await jRes.json()) || {};
-        const lastSync = await sRes.json();
-        document.getElementById("lastSync").textContent = lastSync ? `Synced: ${lastSync}` : "Connected";
+    const SAMPLE_AI_DATA = {
+      updated_at: '2026-12-31 IST (Sample)',
+      summary: 'Strong momentum continuation in NIFTY and SENSEX morning sessions helped 1:3 Target setups outperform. Paste your Firebase config inside index.html to switch from Demo Data to live real-time sync.'
+    };
 
-        const dates = Object.keys(journalData).sort().reverse();
-        const sel = document.getElementById("dateSelect");
-        if (!dates.length) {
-          sel.innerHTML = `<option value="">No dates</option>`;
-          document.getElementById("tradesBody").innerHTML = `<tr><td colspan="8" class="empty">No trades synced yet.</td></tr>`;
-          return;
-        }
+    let allTrades = [];
+    let aiData = SAMPLE_AI_DATA;
+    let equityChartInstance = null;
+    let sortKey = 'datetime';
+    let sortDir = 'desc';
+    let calYear = 2026;
+    let calMonth = 11;
+    let selectedCalDate = null;
 
-        sel.innerHTML = `<option value="ALL">All Dates</option>` + dates.map(d => `<option value="${d}">${d}</option>`).join("");
-        currentDate = dates[0];
-        sel.value = currentDate;
-
-        // Populate Index Filter
-        const idxSet = new Set();
-        dates.forEach(d => (journalData[d] || []).forEach(r => r.Index && idxSet.add(r.Index)));
-        const idxSel = document.getElementById("indexFilter");
-        idxSel.innerHTML = `<option value="ALL">All Indices</option>` + [...idxSet].sort().map(i => `<option value="${i}">${i}</option>`).join("");
-
-        renderView();
-      } catch (err) {
-        document.getElementById("statusDot").style.background = "var(--neg)";
-        document.getElementById("lastSync").textContent = "Connection error — check DB URL or rules";
-      }
+    function formatINR(val, showPlus = true) {
+      const n = Math.round(val);
+      const abs = Math.abs(n).toLocaleString('en-IN');
+      if (n > 0) return `${showPlus ? '+' : ''}₹${abs}`;
+      if (n < 0) return `-₹${abs}`;
+      return '₹0';
     }
 
-    function getRows() {
-      const idxFilter = document.getElementById("indexFilter").value;
-      let rows = [];
-      if (currentDate === "ALL") {
-        Object.keys(journalData).sort().reverse().forEach(d => {
-          (journalData[d] || []).forEach(r => rows.push({ ...r, _date: d }));
-        });
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toastBox');
+      const dot = document.getElementById('toastDot');
+      document.getElementById('toastMsg').textContent = msg;
+      dot.className = `w-2 h-2 rounded-full ${isError ? 'bg-rose-400' : 'bg-emerald-400'}`;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+    }
+
+    function normalizeTrades(rawList) {
+      return rawList.map(t => {
+        const gross = Number(t.gross ?? t.pnl ?? 0) || 0;
+        const fee = Number(t.fee ?? BROKERAGE_PER_TRADE);
+        const net = gross - fee;
+        const dt = String(t.datetime || t.date || t.timestamp || '').trim();
+        const dateOnly = dt.slice(0, 10);
+        const timeOnly = dt.slice(11, 16) || '09:30';
+        return {
+          datetime: dt,
+          date: dateOnly,
+          time: timeOnly,
+          index: String(t.index || t.symbol || 'NIFTY').toUpperCase(),
+          strategy: String(t.strategy || t.setup || 'EMA_9_21'),
+          option: String(t.option || t.strike || 'ATM CE/PE'),
+          entry: Number(t.entry || 0),
+          exit: Number(t.exit || 0),
+          qty: Number(t.qty || 1),
+          gross,
+          fee,
+          net,
+          reason: String(t.reason || t.status || 'Closed')
+        };
+      }).filter(t => t.date);
+    }
+
+    function setSyncStatus(isLive, text) {
+      document.getElementById('syncText').textContent = text;
+      document.getElementById('mobileSyncText').innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-amber-500'}"></span> ${isLive ? 'Firebase Live' : 'Demo Mode'}`;
+      const pill = document.getElementById('dataSourcePill');
+      if (isLive) {
+        pill.textContent = 'Firebase Live Synced';
+        pill.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
       } else {
-        rows = (journalData[currentDate] || []).map(r => ({ ...r, _date: currentDate }));
+        pill.textContent = 'Demo Sample Data';
+        pill.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
       }
-      if (idxFilter !== "ALL") rows = rows.filter(r => r.Index === idxFilter);
-      return rows;
     }
 
-    function renderView() {
-      const rows = getRows();
-      document.getElementById("heroLabel").textContent = currentDate === "ALL" ? "Net P&L (All Days)" : `Net P&L (${currentDate})`;
-      document.getElementById("tableTitle").textContent = currentDate === "ALL" ? "All Executed Trades" : `Executed Trades — ${currentDate}`;
-      document.getElementById("rowCount").textContent = `${rows.length} entries`;
+    function connectFirebase(manual = false) {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('animate-spin');
 
-      let net = 0, gross = 0, charges = 0, trades = 0;
-      let wins = 0, losses = 0, sumWin = 0, sumLoss = 0;
-      let best = null, worst = null;
-
-      rows.forEach(r => {
-        const p = Number(r.Net_PnL || 0);
-        net += p;
-        gross += Number(r.Gross_PnL || 0);
-        charges += Number(r.Est_Charges || 0);
-        trades += Number(r.Trades || 0);
-
-        if (p > 0) { wins++; sumWin += p; }
-        else if (p < 0) { losses++; sumLoss += Math.abs(p); }
-
-        if (!best || p > best.p) best = { p, sym: r.Symbol || "-" };
-        if (!worst || p < worst.p) worst = { p, sym: r.Symbol || "-" };
-      });
-
-      const netEl = document.getElementById("netPnl");
-      netEl.textContent = fmtINR(net);
-      netEl.className = "hero-val " + (net > 0 ? "pos" : net < 0 ? "neg" : "");
-
-      document.getElementById("grossPnl").textContent = fmtINR(gross);
-      document.getElementById("totalCharges").textContent = fmtINR(charges);
-      document.getElementById("totalTrades").textContent = trades;
-
-      const totalWL = wins + losses;
-      document.getElementById("winRate").textContent = totalWL ? `${((wins / totalWL) * 100).toFixed(1)}%` : "0%";
-      document.getElementById("winLossCount").textContent = `${wins}W / ${losses}L`;
-
-      document.getElementById("bestTrade").textContent = best ? fmtINR(best.p) : "₹0.00";
-      document.getElementById("bestSym").textContent = best ? best.sym : "-";
-      document.getElementById("worstTrade").textContent = worst ? fmtINR(worst.p) : "₹0.00";
-      document.getElementById("worstSym").textContent = worst ? worst.sym : "-";
-
-      document.getElementById("avgWin").textContent = wins ? fmtINR(sumWin / wins) : "₹0.00";
-      document.getElementById("avgLoss").textContent = losses ? fmtINR(-(sumLoss / losses)) : "₹0.00";
-      document.getElementById("profitFactor").textContent = sumLoss > 0 ? (sumWin / sumLoss).toFixed(2) : (sumWin > 0 ? "∞" : "0.00");
-
-      const tbody = document.getElementById("tradesBody");
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="empty">No trades match this filter.</td></tr>`;
+      // Fallback cleanly if config placeholder not replaced yet
+      if (!firebaseConfig.databaseURL || firebaseConfig.databaseURL.includes('YOUR_PROJECT_ID')) {
+        allTrades = normalizeTrades(SAMPLE_TRADES);
+        aiData = SAMPLE_AI_DATA;
+        setSyncStatus(false, 'Demo Mode • Paste Firebase Config in index.html');
+        if (manual) showToast('Paste your Firebase config in index.html to go live');
+        jumpToLatestMonth();
+        icon.classList.remove('animate-spin');
+        renderAll();
         return;
       }
 
-      tbody.innerHTML = rows.map(r => {
-        const p = Number(r.Net_PnL || 0);
-        const cls = p > 0 ? "win" : p < 0 ? "loss" : "";
-        const timeStr = currentDate === "ALL" ? `${r._date} ${r.Entry_Time || ""}` : (r.Entry_Time || "-");
-        return `<tr>
-          <td>${timeStr}</td>
-          <td><span class="badge">${r.Index || "-"}</span></td>
-          <td style="font-weight:600;">${r.Symbol || "-"}</td>
-          <td class="num">${r.Total_Qty || 0}</td>
-          <td class="num">${r.Trades || 0}</td>
-          <td class="num">${fmtINR(r.Gross_PnL)}</td>
-          <td class="num" style="color:var(--muted);">${fmtINR(r.Est_Charges)}</td>
-          <td class="num"><span class="pnl-pill ${cls}">${fmtINR(p)}</span></td>
-        </tr>`;
-      }).join("");
+      try {
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Listen to live trades node ('journal' or 'trades')
+        onValue(ref(db, 'journal'), (snapshot) => {
+          const val = snapshot.val();
+          if (val) {
+            const list = Array.isArray(val) ? val : Object.values(val);
+            allTrades = normalizeTrades(list);
+            setSyncStatus(true, 'Live Firebase Realtime DB Connected');
+            if (manual) showToast('Synced live with Firebase');
+          } else {
+            allTrades = normalizeTrades(SAMPLE_TRADES);
+            setSyncStatus(false, 'Firebase Connected (No trades yet)');
+          }
+          jumpToLatestMonth();
+          icon.classList.remove('animate-spin');
+          renderAll();
+        }, (err) => {
+          allTrades = normalizeTrades(SAMPLE_TRADES);
+          setSyncStatus(false, 'DB Access Error • Showing Sample');
+          showToast('Firebase rules/URL check karein', true);
+          icon.classList.remove('animate-spin');
+          renderAll();
+        });
+
+        // Listen to optional /meta node for AI Summary
+        onValue(ref(db, 'meta'), (snapshot) => {
+          const meta = snapshot.val();
+          if (meta && meta.summary) {
+            aiData = {
+              updated_at: meta.updated_at || new Date().toLocaleString('en-IN'),
+              summary: meta.summary
+            };
+            renderAI(getFilteredTrades());
+          }
+        });
+      } catch (e) {
+        allTrades = normalizeTrades(SAMPLE_TRADES);
+        setSyncStatus(false, 'Firebase Init Error • Showing Sample');
+        icon.classList.remove('animate-spin');
+        renderAll();
+      }
     }
 
-    function renderCalendar() {
-      const dates = Object.keys(journalData).sort().reverse();
-      let grandTotal = 0, greenDays = 0, redDays = 0;
+    function jumpToLatestMonth() {
+      if (allTrades.length > 0) {
+        const latest = [...allTrades].sort((a, b) => b.date.localeCompare(a.date))[0].date;
+        if (latest && latest.length >= 7) {
+          calYear = parseInt(latest.slice(0, 4), 10);
+          calMonth = parseInt(latest.slice(5, 7), 10) - 1;
+          selectedCalDate = latest;
+        }
+      }
+    }
 
-      const html = dates.map(d => {
-        const rows = journalData[d] || [];
-        const dayNet = rows.reduce((s, r) => s + Number(r.Net_PnL || 0), 0);
-        const dayTr = rows.reduce((s, r) => s + Number(r.Trades || 0), 0);
-        grandTotal += dayNet;
-        if (dayNet > 0) greenDays++; else if (dayNet < 0) redDays++;
-        const cls = dayNet > 0 ? "win" : dayNet < 0 ? "loss" : "";
-        const act = d === currentDate ? "active" : "";
-        return `<div class="day-box ${cls} ${act}" data-date="${d}">
-          <div class="day-date">${d}</div>
-          <div class="day-pnl ${dayNet > 0 ? "pos" : dayNet < 0 ? "neg" : ""}">${fmtINR(dayNet)}</div>
-          <div class="day-tr">${dayTr} trades</div>
-        </div>`;
-      }).join("");
-
-      document.getElementById("overallSummary").textContent = `${greenDays} Green / ${redDays} Red Days • Total: ${fmtINR(grandTotal)}`;
-      const grid = document.getElementById("calGrid");
-      grid.innerHTML = html || `<div class="empty">No history found.</div>`;
-
-      grid.querySelectorAll(".day-box").forEach(box => {
-        box.addEventListener("click", () => {
-          currentDate = box.dataset.date;
-          document.getElementById("dateSelect").value = currentDate;
-          renderView();
-          renderCalendar();
-        });
+    function getFilteredTrades() {
+      const idx = document.getElementById('indexFilter').value;
+      const strat = document.getElementById('strategyFilter').value;
+      return allTrades.filter(t => {
+        if (idx !== 'ALL' && t.index !== idx) return false;
+        if (strat !== 'ALL' && t.strategy !== strat) return false;
+        return true;
       });
     }
 
-    document.getElementById("dateSelect").addEventListener("change", e => {
-      currentDate = e.target.value;
-      renderView();
-    });
-    document.getElementById("indexFilter").addEventListener("change", renderView);
+    function renderKPIs(trades) {
+      let gross = 0, fees = 0, wins = 0, losses = 0, winSum = 0, lossSum = 0;
+      let peak = START_CAPITAL, eq = START_CAPITAL, maxDD = 0;
 
-    loadData();
+      const chrono = [...trades].sort((a, b) => a.datetime.localeCompare(b.datetime));
+      chrono.forEach(t => {
+        gross += t.gross;
+        fees += t.fee;
+        eq += t.net;
+        if (t.net > 0) { wins++; winSum += t.net; }
+        else if (t.net < 0) { losses++; lossSum += Math.abs(t.net); }
+        if (eq > peak) peak = eq;
+        const dd = peak - eq;
+        if (dd > maxDD) maxDD = dd;
+      });
+
+      const net = gross - fees;
+      const equity = START_CAPITAL + net;
+      const retPct = ((net / START_CAPITAL) * 100).toFixed(1);
+      const total = trades.length;
+      const winRate = total ? Math.round((wins / total) * 100) : 0;
+      const pf = lossSum > 0 ? (winSum / lossSum).toFixed(2) : (winSum > 0 ? '∞' : '0.00');
+      const avgTrade = total ? net / total : 0;
+
+      document.getElementById('kpiEquity').textContent = `₹${Math.round(equity).toLocaleString('en-IN')}`;
+      const retBadge = document.getElementById('kpiReturnBadge');
+      retBadge.textContent = `${net >= 0 ? '+' : ''}${retPct}%`;
+      retBadge.className = `text-[10px] font-bold px-2 py-0.5 rounded-lg font-num ${net >= 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'}`;
+
+      const netEl = document.getElementById('kpiNetPnl');
+      netEl.textContent = formatINR(net);
+      netEl.className = `mt-2 text-xl sm:text-2xl font-bold font-num ${net >= 0 ? 'text-emerald-500' : 'text-rose-500'}`;
+
+      document.getElementById('kpiGrossPnl').textContent = formatINR(gross);
+      document.getElementById('kpiFees').textContent = `-₹${Math.round(fees).toLocaleString('en-IN')}`;
+      document.getElementById('kpiWinRate').textContent = `${winRate}%`;
+      document.getElementById('kpiWinBar').style.width = `${winRate}%`;
+      document.getElementById('kpiWinLoss').textContent = `${wins}W / ${losses}L`;
+      document.getElementById('kpiTotalTrades').textContent = total;
+      document.getElementById('kpiMaxDD').textContent = maxDD > 0 ? `-₹${Math.round(maxDD).toLocaleString('en-IN')}` : '₹0';
+      document.getElementById('kpiProfitFactor').textContent = pf;
+      document.getElementById('kpiAvgTrade').textContent = formatINR(avgTrade);
+    }
+
+    function renderEquityChart(trades) {
+      const ctx = document.getElementById('equityChart');
+      if (!ctx) return;
+      const isDark = document.documentElement.classList.contains('dark');
+      const chrono = [...trades].sort((a, b) => a.datetime.localeCompare(b.datetime));
+
+      const labels = ['Start'];
+      const values = [START_CAPITAL];
+      let eq = START_CAPITAL;
+      chrono.forEach(t => {
+        eq += t.net;
+        labels.push(t.date.slice(5) + ' ' + t.time);
+        values.push(Math.round(eq));
+      });
+
+      const finalEq = values[values.length - 1];
+      const lineColor = finalEq >= START_CAPITAL ? '#10b981' : '#ef4444';
+      const fillColor = finalEq >= START_CAPITAL ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)';
+
+      if (equityChartInstance) equityChartInstance.destroy();
+      equityChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Equity (₹)',
+            data: values,
+            borderColor: lineColor,
+            backgroundColor: fillColor,
+            fill: true,
+            tension: 0.3,
+            borderWidth: 2.5,
+            pointRadius: values.length > 30 ? 0 : 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: lineColor
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: isDark ? '#0f172a' : '#ffffff',
+              titleColor: isDark ? '#f8fafc' : '#0f172a',
+              bodyColor: isDark ? '#cbd5e1' : '#334155',
+              borderColor: isDark ? '#334155' : '#e2e8f0',
+              borderWidth: 1,
+              callbacks: { label: (item) => `Equity: ₹${item.raw.toLocaleString('en-IN')}` }
+            }
+          },
+          scales: {
+            x: { ticks: { color: isDark ? '#94a3b8' : '#64748b', maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } },
+            y: {
+              ticks: { color: isDark ? '#94a3b8' : '#64748b', font: { size: 10, family: 'JetBrains Mono' }, callback: (v) => '₹' + v.toLocaleString('en-IN') },
+              grid: { color: isDark ? 'rgba(148,163,184,0.1)' : 'rgba(100,116,139,0.12)' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderIndexSplit(trades) {
+      document.getElementById('indexSplitContainer').innerHTML = INDICES.map(idx => {
+        const list = trades.filter(t => t.index === idx);
+        const net = list.reduce((s, t) => s + t.net, 0);
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold">${idx}</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">${list.length} trade${list.length === 1 ? '' : 's'}</div>
+            </div>
+            <div class="font-num text-sm font-bold ${net >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatINR(net)}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderLeaderboard(trades) {
+      const rows = STRATEGIES.map(strat => {
+        const list = trades.filter(t => t.strategy === strat);
+        const wins = list.filter(t => t.net > 0);
+        const losses = list.filter(t => t.net < 0);
+        const net = list.reduce((s, t) => s + t.net, 0);
+        const winRate = list.length ? Math.round((wins.length / list.length) * 100) : 0;
+        const avgWin = wins.length ? wins.reduce((s, t) => s + t.net, 0) / wins.length : 0;
+        const avgLoss = losses.length ? Math.abs(losses.reduce((s, t) => s + t.net, 0) / losses.length) : 0;
+        const rr = avgLoss > 0 ? (avgWin / avgLoss).toFixed(2) : (avgWin > 0 ? '3.00' : '0.00');
+        return { strat, count: list.length, winRate, rr, net };
+      }).sort((a, b) => b.net - a.net);
+
+      document.getElementById('leaderboardBody').innerHTML = rows.map((r, i) => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-3 px-3 font-num font-bold text-slate-500">#${i + 1}</td>
+          <td class="py-3 px-3 font-semibold">${r.strat}</td>
+          <td class="py-3 px-3 text-right font-num">${r.count}</td>
+          <td class="py-3 px-3 text-right font-num">${r.winRate}%</td>
+          <td class="py-3 px-3 text-right font-num text-blue-500">1:${r.rr}</td>
+          <td class="py-3 px-3 text-right font-num font-bold ${r.net >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatINR(r.net)}</td>
+        </tr>`).join('');
+    }
+
+    function renderCalendar(trades) {
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      document.getElementById('calendarMonthTitle').textContent = `${monthNames[calMonth]} ${calYear}`;
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const offset = firstDay === 0 ? 6 : firstDay - 1;
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+      let html = '';
+      for (let i = 0; i < offset; i++) html += `<div class="h-14 sm:h-20 rounded-xl"></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const mm = String(calMonth + 1).padStart(2, '0');
+        const dd = String(d).padStart(2, '0');
+        const dateStr = `${calYear}-${mm}-${dd}`;
+        const dayTrades = trades.filter(t => t.date === dateStr);
+        const net = dayTrades.reduce((s, t) => s + t.net, 0);
+        const isSel = selectedCalDate === dateStr;
+
+        let cls = 'bg-slate-100/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-800 text-slate-500';
+        if (dayTrades.length > 0) {
+          cls = net >= 0
+            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 cursor-pointer hover:bg-emerald-500/25'
+            : 'bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300 cursor-pointer hover:bg-rose-500/25';
+        }
+        if (isSel) cls += ' ring-2 ring-blue-500';
+
+        html += `
+          <div data-date="${dateStr}" class="cal-day h-14 sm:h-20 rounded-xl border p-1.5 flex flex-col justify-between transition ${cls}">
+            <div class="flex justify-between items-center">
+              <span class="text-[11px] font-bold">${d}</span>
+              ${dayTrades.length ? `<span class="hidden sm:inline text-[9px] opacity-80">${dayTrades.length}T</span>` : ''}
+            </div>
+            ${dayTrades.length ? `<div class="font-num text-[10px] sm:text-xs font-bold truncate">${formatINR(net)}</div>` : `<div class="text-[9px] opacity-30 hidden sm:block">—</div>`}
+          </div>`;
+      }
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = html;
+      grid.querySelectorAll('.cal-day').forEach(el => {
+        el.addEventListener('click', () => {
+          selectedCalDate = el.dataset.date;
+          renderCalendar(getFilteredTrades());
+        });
+      });
+      renderSidePanel(trades);
+    }
+
+    function renderSidePanel(trades) {
+      const titleEl = document.getElementById('sidePanelDateTitle');
+      const sumEl = document.getElementById('sidePanelSummary');
+      const listEl = document.getElementById('sidePanelTrades');
+      if (!selectedCalDate) { titleEl.textContent = 'Tap a trading day'; sumEl.textContent = 'Daily summary will appear here'; listEl.innerHTML = ''; return; }
+
+      const dayTrades = trades.filter(t => t.date === selectedCalDate);
+      const net = dayTrades.reduce((s, t) => s + t.net, 0);
+      titleEl.textContent = selectedCalDate;
+      sumEl.textContent = `${dayTrades.length} trade(s) • Net ${formatINR(net)}`;
+      if (!dayTrades.length) { listEl.innerHTML = `<div class="text-xs text-slate-500 py-6 text-center">No trades on this date.</div>`; return; }
+
+      listEl.innerHTML = dayTrades.map(t => `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <div class="text-xs font-bold">${t.index} • ${t.option}</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">${t.strategy} • ${t.time}</div>
+            </div>
+            <div class="font-num text-xs font-bold ${t.net >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatINR(t.net)}</div>
+          </div>
+          <div class="mt-1.5 text-[10px] font-medium text-blue-500">${t.reason}</div>
+        </div>`).join('');
+    }
+
+    function renderTradebook(trades) {
+      const q = document.getElementById('tradeSearchInput').value.trim().toLowerCase();
+      let list = trades.filter(t => !q || `${t.index} ${t.strategy} ${t.option} ${t.reason} ${t.datetime}`.toLowerCase().includes(q));
+      list.sort((a, b) => {
+        const va = a[sortKey], vb = b[sortKey];
+        return typeof va === 'number' ? (sortDir === 'asc' ? va - vb : vb - va) : (sortDir === 'asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va)));
+      });
+      if (!list.length) { document.getElementById('tradebookBody').innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-500">No trades found.</td></tr>`; return; }
+
+      document.getElementById('tradebookBody').innerHTML = list.map(t => {
+        let badgeCls = 'bg-slate-500/10 text-slate-500';
+        if (t.reason.toLowerCase().includes('target')) badgeCls = 'bg-emerald-500/10 text-emerald-500';
+        else if (t.reason.toLowerCase().includes('cost')) badgeCls = 'bg-blue-500/10 text-blue-500';
+        else if (t.reason.toLowerCase().includes('sl')) badgeCls = 'bg-rose-500/10 text-rose-500';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+            <td class="py-2.5 px-3 font-num whitespace-nowrap">${t.datetime}</td>
+            <td class="py-2.5 px-3 font-bold">${t.index}</td>
+            <td class="py-2.5 px-3 font-medium">${t.strategy}</td>
+            <td class="py-2.5 px-3 font-num">${t.option}</td>
+            <td class="py-2.5 px-3 text-right font-num">₹${t.entry.toFixed(1)}</td>
+            <td class="py-2.5 px-3 text-right font-num">₹${t.exit.toFixed(1)}</td>
+            <td class="py-2.5 px-3 text-right font-num ${t.gross >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatINR(t.gross)}</td>
+            <td class="py-2.5 px-3 text-right font-num text-amber-500">-₹${t.fee}</td>
+            <td class="py-2.5 px-3 text-right font-num font-bold ${t.net >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatINR(t.net)}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md text-[10px] font-semibold whitespace-nowrap ${badgeCls}">${t.reason}</span></td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderAI(trades) {
+      document.getElementById('aiSummaryMeta').textContent = `Last updated: ${aiData.updated_at || 'Daily post-market'}`;
+      document.getElementById('aiSummaryContent').innerHTML = `<p>${aiData.summary}</p>`;
+
+      const bestIdx = INDICES.map(i => ({ name: i, net: trades.filter(t => t.index === i).reduce((s, t) => s + t.net, 0) })).sort((a, b) => b.net - a.net)[0];
+      const bestStrat = STRATEGIES.map(st => ({ name: st, net: trades.filter(t => t.strategy === st).reduce((s, t) => s + t.net, 0) })).sort((a, b) => b.net - a.net)[0];
+      const bestWin = [
+        { label: '09:15 – 10:30 (Morning)', match: t => t.time < '10:30' },
+        { label: '10:30 – 13:00 (Midday)', match: t => t.time >= '10:30' && t.time < '13:00' },
+        { label: '13:00 – 15:30 (Afternoon)', match: t => t.time >= '13:00' }
+      ].map(w => ({ label: w.label, net: trades.filter(w.match).reduce((s, t) => s + t.net, 0) })).sort((a, b) => b.net - a.net)[0];
+
+      document.getElementById('ruleInsightsContainer').innerHTML = [
+        { label: 'Best Index', value: bestIdx?.name || '—', sub: formatINR(bestIdx?.net || 0) },
+        { label: 'Top Strategy', value: bestStrat?.name || '—', sub: formatINR(bestStrat?.net || 0) },
+        { label: 'Best Time Window', value: bestWin?.label || '—', sub: formatINR(bestWin?.net || 0) }
+      ].map(item => `
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">${item.label}</div>
+            <div class="text-xs sm:text-sm font-bold mt-0.5">${item.value}</div>
+          </div>
+          <div class="font-num text-xs font-bold text-emerald-500">${item.sub}</div>
+        </div>`).join('');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('bg-blue-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('shadow-sm', active);
+        b.classList.toggle('text-slate-600', !active);
+        b.classList.toggle('dark:text-slate-300', !active);
+      });
+
+      document.querySelectorAll('.mobile-nav-tab').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('text-blue-600', active);
+        b.classList.toggle('dark:text-blue-400', active);
+        b.classList.toggle('bg-blue-500/10', active);
+        b.classList.toggle('text-slate-500', !active);
+        b.classList.toggle('dark:text-slate-400', !active);
+      });
+
+      if (tab === 'overview') renderEquityChart(getFilteredTrades());
+    }
+
+    function renderAll() {
+      const trades = getFilteredTrades();
+      renderKPIs(trades);
+      renderEquityChart(trades);
+      renderIndexSplit(trades);
+      renderLeaderboard(trades);
+      renderCalendar(trades);
+      renderTradebook(trades);
+      renderAI(trades);
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('indexFilter').addEventListener('change', renderAll);
+    document.getElementById('strategyFilter').addEventListener('change', renderAll);
+    document.getElementById('tradeSearchInput').addEventListener('input', () => renderTradebook(getFilteredTrades()));
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      document.getElementById('indexFilter').value = 'ALL';
+      document.getElementById('strategyFilter').value = 'ALL';
+      document.getElementById('tradeSearchInput').value = '';
+      renderAll();
+      showToast('Filters reset');
+    });
+    document.querySelectorAll('.sortable-th').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        else { sortKey = key; sortDir = 'desc'; }
+        renderTradebook(getFilteredTrades());
+      });
+    });
+    document.getElementById('prevMonthBtn').addEventListener('click', () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(getFilteredTrades()); });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(getFilteredTrades()); });
+    document.getElementById('refreshBtn').addEventListener('click', () => connectFirebase(true));
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      renderEquityChart(getFilteredTrades());
+    });
+
+    switchTab('overview');
+    connectFirebase(false);
   </script>
 </body>
 </html>
