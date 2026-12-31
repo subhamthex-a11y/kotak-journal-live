@@ -3,19 +3,24 @@ name: Sync Kotak Neo to Firebase
 on:
   workflow_dispatch:
   schedule:
-    # Mon-Fri 3:45 PM IST (10:15 UTC) auto-sync after market close
+    # Mon-Fri 3:45 PM IST (10:15 UTC) market close ke baad auto-sync
     - cron: "15 10 * * 1-5"
 
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.12"
+
       - name: Install packages
-        run: pip install pandas pyotp firebase-admin neo_api_client
+        run: pip install pandas pyotp firebase-admin "git+https://github.com/Kotak-Neo/Kotak-neo-api-v2.git@v2.0.1#egg=neo_api_client"
+
       - name: Fetch and Push Trades
         env:
           KOTAK_CONSUMER_KEY: ${{ secrets.KOTAK_CONSUMER_KEY }}
