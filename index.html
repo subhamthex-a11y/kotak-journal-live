@@ -1,120 +1,552 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kotak Neo Journal</title>
   <style>
-    body { margin: 0; font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; padding: 16px; }
-    .container { max-width: 960px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-    h1 { font-size: 1.3rem; margin: 0; }
-    .muted { color: #8b949e; font-size: 0.85rem; }
-    select { background: #161b22; color: #e6edf3; border: 1px solid #30363d; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
-    .label { font-size: 0.72rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; }
-    .val { font-size: 1.3rem; font-weight: 700; margin-top: 4px; }
-    .pos { color: #089981; }
-    .neg { color: #f23645; }
-    table { width: 100%; border-collapse: collapse; background: #161b22; border-radius: 8px; overflow: hidden; border: 1px solid #30363d; }
-    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #21262d; font-size: 0.85rem; }
-    th { background: #1c2128; color: #8b949e; font-weight: 600; }
+    :root {
+      --bg: #0b0e14;
+      --surface: #121722;
+      --surface-2: #19202e;
+      --border: #252f42;
+      --text: #e6edf3;
+      --muted: #8b9bb4;
+      --pos: #10b981;
+      --pos-bg: rgba(16, 185, 129, 0.14);
+      --neg: #f43f5e;
+      --neg-bg: rgba(244, 63, 94, 0.14);
+      --accent: #3b82f6;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    [data-theme="light"] {
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --pos: #059669;
+      --pos-bg: rgba(5, 150, 105, 0.12);
+      --neg: #e11d48;
+      --neg-bg: rgba(225, 29, 72, 0.10);
+      --accent: #2563eb;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 1rem; color: #fff;
+    }
+    h1 { font-size: 1.15rem; margin: 0; font-weight: 700; }
+    .sync-status { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pos); display: inline-block; }
+
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      outline: none;
+    }
+    select:hover, button:hover { border-color: var(--accent); }
+    .btn-theme { font-size: 0.9rem; padding: 8px 11px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    /* Hero + KPI Grid */
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.2fr 2fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 780px) { .grid-top { grid-template-columns: 1fr; } }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .hero-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; font-weight: 600; }
+    .hero-val { font-size: 2.2rem; font-weight: 800; margin: 6px 0 10px; letter-spacing: -0.5px; }
+    .hero-sub { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+    .hero-sub b { color: var(--text); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 520px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .kpi .label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    .kpi .val { font-size: 1.25rem; font-weight: 700; margin-top: 6px; }
+    .kpi .mini { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+
+    .pos { color: var(--pos) !important; }
+    .neg { color: var(--neg) !important; }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .panel-title { font-size: 0.95rem; font-weight: 700; }
+
+    /* Calendar Heatmap */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+      padding: 16px;
+    }
+    .day-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .day-box:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .day-box.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .day-box.win { background: var(--pos-bg); border-color: rgba(16, 185, 129, 0.35); }
+    .day-box.loss { background: var(--neg-bg); border-color: rgba(244, 63, 94, 0.35); }
+    .day-date { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+    .day-pnl { font-size: 0.95rem; font-weight: 700; margin-top: 4px; }
+    .day-tr { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+
+    /* Table */
     .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface-2); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .pnl-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .pnl-pill.win { background: var(--pos-bg); color: var(--pos); }
+    .pnl-pill.loss { background: var(--neg-bg); color: var(--neg); }
+
+    .hidden { display: none !important; }
+    .empty { padding: 28px; text-align: center; color: var(--muted); font-size: 0.9rem; }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="header">
-      <div>
-        <h1>📈 Kotak Neo Journal</h1>
-        <div class="muted" id="lastSync">Connecting to Firebase...</div>
+    <!-- Top Header -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">KN</div>
+        <div>
+          <h1>Kotak Neo Journal</h1>
+          <div class="sync-status">
+            <span class="dot" id="statusDot"></span>
+            <span id="lastSync">Connecting to Firebase...</span>
+          </div>
+        </div>
       </div>
-      <select id="dateSelect"></select>
+      <div class="controls">
+        <select id="dateSelect" title="Select Date"></select>
+        <select id="indexFilter" title="Filter Index">
+          <option value="ALL">All Indices</option>
+        </select>
+        <button class="btn-theme" id="themeBtn" title="Toggle Dark/Light Theme">☀️</button>
+      </div>
     </div>
 
-    <div class="cards">
-      <div class="card"><div class="label">Net P&L</div><div class="val" id="netPnl">₹0</div></div>
-      <div class="card"><div class="label">Gross P&L</div><div class="val" id="grossPnl">₹0</div></div>
-      <div class="card"><div class="label">Trades</div><div class="val" id="totalTrades">0</div></div>
-      <div class="card"><div class="label">Est. Charges</div><div class="val" id="totalCharges">₹0</div></div>
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="day">Day View</button>
+      <button class="tab-btn" data-tab="calendar">All Days / Calendar</button>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>Index</th>
-            <th>Symbol</th>
-            <th>Qty</th>
-            <th>Trades</th>
-            <th>Gross</th>
-            <th>Charges</th>
-            <th>Net P&L</th>
-          </tr>
-        </thead>
-        <tbody id="tradesBody">
-          <tr><td colspan="8" class="muted">No data loaded yet.</td></tr>
-        </tbody>
-      </table>
+    <!-- Hero + KPIs -->
+    <div class="grid-top">
+      <div class="hero-card">
+        <div>
+          <div class="hero-label" id="heroLabel">Net P&L</div>
+          <div class="hero-val" id="netPnl">₹0.00</div>
+        </div>
+        <div class="hero-sub">
+          <span>Gross: <b id="grossPnl">₹0.00</b></span>
+          <span>Charges: <b id="totalCharges">₹0.00</b></span>
+          <span>Trades: <b id="totalTrades">0</b></span>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Win Rate</div>
+          <div class="val" id="winRate">0%</div>
+          <div class="mini" id="winLossCount">0W / 0L</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Best Setup</div>
+          <div class="val pos" id="bestTrade">₹0.00</div>
+          <div class="mini" id="bestSym">-</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Worst Setup</div>
+          <div class="val neg" id="worstTrade">₹0.00</div>
+          <div class="mini" id="worstSym">-</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Avg Win</div>
+          <div class="val pos" id="avgWin">₹0.00</div>
+          <div class="mini">per winning row</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Avg Loss</div>
+          <div class="val neg" id="avgLoss">₹0.00</div>
+          <div class="mini">per losing row</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Profit Factor</div>
+          <div class="val" id="profitFactor">0.00</div>
+          <div class="mini">Gross W / |L|</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calendar / All Days View -->
+    <div class="panel hidden" id="calendarPanel">
+      <div class="panel-head">
+        <div class="panel-title">Daily P&L History (Click any day to open)</div>
+        <div class="muted" id="overallSummary" style="font-size:0.8rem;color:var(--muted);"></div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <!-- Trades Table -->
+    <div class="panel" id="tablePanel">
+      <div class="panel-head">
+        <div class="panel-title" id="tableTitle">Executed Trades</div>
+        <div style="font-size:0.8rem;color:var(--muted);" id="rowCount">0 entries</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Index</th>
+              <th>Symbol</th>
+              <th class="num">Qty</th>
+              <th class="num">Trades</th>
+              <th class="num">Gross</th>
+              <th class="num">Charges</th>
+              <th class="num">Net P&L</th>
+            </tr>
+          </thead>
+          <tbody id="tradesBody">
+            <tr><td colspan="8" class="empty">Loading trades from Firebase...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <script>
     const DB_URL = "https://kotak-journal-default-rtdb.asia-southeast1.firebasedatabase.app";
     let journalData = {};
+    let currentDate = "";
+
+    const fmtINR = (n) => {
+      const val = Number(n || 0);
+      const sign = val < 0 ? "-" : "";
+      return `${sign}₹${Math.abs(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    };
+
+    // Theme Toggle
+    const themeBtn = document.getElementById("themeBtn");
+    const savedTheme = localStorage.getItem("kj_theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    themeBtn.textContent = savedTheme === "dark" ? "☀️" : "🌙";
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("kj_theme", next);
+      themeBtn.textContent = next === "dark" ? "☀️" : "🌙";
+    });
+
+    // Tab Switch
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        if (tab === "calendar") {
+          document.getElementById("calendarPanel").classList.remove("hidden");
+          renderCalendar();
+        } else {
+          document.getElementById("calendarPanel").classList.add("hidden");
+        }
+      });
+    });
 
     async function loadData() {
       try {
-        const res = await fetch(`${DB_URL}/journal.json`);
-        journalData = (await res.json()) || {};
-        const syncRes = await fetch(`${DB_URL}/meta/last_sync.json`);
-        const lastSync = await syncRes.json();
-        document.getElementById("lastSync").textContent = lastSync ? `Last sync: ${lastSync}` : "Ready";
+        const [jRes, sRes] = await Promise.all([
+          fetch(`${DB_URL}/journal.json`),
+          fetch(`${DB_URL}/meta/last_sync.json`)
+        ]);
+        journalData = (await jRes.json()) || {};
+        const lastSync = await sRes.json();
+        document.getElementById("lastSync").textContent = lastSync ? `Synced: ${lastSync}` : "Connected";
 
         const dates = Object.keys(journalData).sort().reverse();
         const sel = document.getElementById("dateSelect");
-        sel.innerHTML = dates.map(d => `<option value="${d}">${d}</option>`).join("");
-        if (dates.length) renderDate(dates[0]);
-      } catch (e) {
-        document.getElementById("lastSync").textContent = "Database locked or URL incorrect.";
+        if (!dates.length) {
+          sel.innerHTML = `<option value="">No dates</option>`;
+          document.getElementById("tradesBody").innerHTML = `<tr><td colspan="8" class="empty">No trades synced yet.</td></tr>`;
+          return;
+        }
+
+        sel.innerHTML = `<option value="ALL">All Dates</option>` + dates.map(d => `<option value="${d}">${d}</option>`).join("");
+        currentDate = dates[0];
+        sel.value = currentDate;
+
+        // Populate Index Filter
+        const idxSet = new Set();
+        dates.forEach(d => (journalData[d] || []).forEach(r => r.Index && idxSet.add(r.Index)));
+        const idxSel = document.getElementById("indexFilter");
+        idxSel.innerHTML = `<option value="ALL">All Indices</option>` + [...idxSet].sort().map(i => `<option value="${i}">${i}</option>`).join("");
+
+        renderView();
+      } catch (err) {
+        document.getElementById("statusDot").style.background = "var(--neg)";
+        document.getElementById("lastSync").textContent = "Connection error — check DB URL or rules";
       }
     }
 
-    function renderDate(dateStr) {
-      const rows = journalData[dateStr] || [];
+    function getRows() {
+      const idxFilter = document.getElementById("indexFilter").value;
+      let rows = [];
+      if (currentDate === "ALL") {
+        Object.keys(journalData).sort().reverse().forEach(d => {
+          (journalData[d] || []).forEach(r => rows.push({ ...r, _date: d }));
+        });
+      } else {
+        rows = (journalData[currentDate] || []).map(r => ({ ...r, _date: currentDate }));
+      }
+      if (idxFilter !== "ALL") rows = rows.filter(r => r.Index === idxFilter);
+      return rows;
+    }
+
+    function renderView() {
+      const rows = getRows();
+      document.getElementById("heroLabel").textContent = currentDate === "ALL" ? "Net P&L (All Days)" : `Net P&L (${currentDate})`;
+      document.getElementById("tableTitle").textContent = currentDate === "ALL" ? "All Executed Trades" : `Executed Trades — ${currentDate}`;
+      document.getElementById("rowCount").textContent = `${rows.length} entries`;
+
       let net = 0, gross = 0, charges = 0, trades = 0;
+      let wins = 0, losses = 0, sumWin = 0, sumLoss = 0;
+      let best = null, worst = null;
+
       rows.forEach(r => {
-        net += Number(r.Net_PnL || 0);
+        const p = Number(r.Net_PnL || 0);
+        net += p;
         gross += Number(r.Gross_PnL || 0);
         charges += Number(r.Est_Charges || 0);
         trades += Number(r.Trades || 0);
+
+        if (p > 0) { wins++; sumWin += p; }
+        else if (p < 0) { losses++; sumLoss += Math.abs(p); }
+
+        if (!best || p > best.p) best = { p, sym: r.Symbol || "-" };
+        if (!worst || p < worst.p) worst = { p, sym: r.Symbol || "-" };
       });
 
       const netEl = document.getElementById("netPnl");
-      netEl.textContent = `₹${net.toFixed(2)}`;
-      netEl.className = "val " + (net > 0 ? "pos" : net < 0 ? "neg" : "");
-      document.getElementById("grossPnl").textContent = `₹${gross.toFixed(2)}`;
-      document.getElementById("totalTrades").textContent = trades;
-      document.getElementById("totalCharges").textContent = `₹${charges.toFixed(2)}`;
+      netEl.textContent = fmtINR(net);
+      netEl.className = "hero-val " + (net > 0 ? "pos" : net < 0 ? "neg" : "");
 
-      document.getElementById("tradesBody").innerHTML = rows.map(r => {
-        const cls = r.Net_PnL > 0 ? "pos" : r.Net_PnL < 0 ? "neg" : "";
+      document.getElementById("grossPnl").textContent = fmtINR(gross);
+      document.getElementById("totalCharges").textContent = fmtINR(charges);
+      document.getElementById("totalTrades").textContent = trades;
+
+      const totalWL = wins + losses;
+      document.getElementById("winRate").textContent = totalWL ? `${((wins / totalWL) * 100).toFixed(1)}%` : "0%";
+      document.getElementById("winLossCount").textContent = `${wins}W / ${losses}L`;
+
+      document.getElementById("bestTrade").textContent = best ? fmtINR(best.p) : "₹0.00";
+      document.getElementById("bestSym").textContent = best ? best.sym : "-";
+      document.getElementById("worstTrade").textContent = worst ? fmtINR(worst.p) : "₹0.00";
+      document.getElementById("worstSym").textContent = worst ? worst.sym : "-";
+
+      document.getElementById("avgWin").textContent = wins ? fmtINR(sumWin / wins) : "₹0.00";
+      document.getElementById("avgLoss").textContent = losses ? fmtINR(-(sumLoss / losses)) : "₹0.00";
+      document.getElementById("profitFactor").textContent = sumLoss > 0 ? (sumWin / sumLoss).toFixed(2) : (sumWin > 0 ? "∞" : "0.00");
+
+      const tbody = document.getElementById("tradesBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty">No trades match this filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const p = Number(r.Net_PnL || 0);
+        const cls = p > 0 ? "win" : p < 0 ? "loss" : "";
+        const timeStr = currentDate === "ALL" ? `${r._date} ${r.Entry_Time || ""}` : (r.Entry_Time || "-");
         return `<tr>
-          <td>${r.Entry_Time || "-"}</td>
-          <td>${r.Index}</td>
-          <td>${r.Symbol}</td>
-          <td>${r.Total_Qty}</td>
-          <td>${r.Trades}</td>
-          <td>₹${Number(r.Gross_PnL).toFixed(2)}</td>
-          <td>₹${Number(r.Est_Charges).toFixed(2)}</td>
-          <td class="${cls}">₹${Number(r.Net_PnL).toFixed(2)}</td>
+          <td>${timeStr}</td>
+          <td><span class="badge">${r.Index || "-"}</span></td>
+          <td style="font-weight:600;">${r.Symbol || "-"}</td>
+          <td class="num">${r.Total_Qty || 0}</td>
+          <td class="num">${r.Trades || 0}</td>
+          <td class="num">${fmtINR(r.Gross_PnL)}</td>
+          <td class="num" style="color:var(--muted);">${fmtINR(r.Est_Charges)}</td>
+          <td class="num"><span class="pnl-pill ${cls}">${fmtINR(p)}</span></td>
         </tr>`;
       }).join("");
     }
 
-    document.getElementById("dateSelect").addEventListener("change", e => renderDate(e.target.value));
+    function renderCalendar() {
+      const dates = Object.keys(journalData).sort().reverse();
+      let grandTotal = 0, greenDays = 0, redDays = 0;
+
+      const html = dates.map(d => {
+        const rows = journalData[d] || [];
+        const dayNet = rows.reduce((s, r) => s + Number(r.Net_PnL || 0), 0);
+        const dayTr = rows.reduce((s, r) => s + Number(r.Trades || 0), 0);
+        grandTotal += dayNet;
+        if (dayNet > 0) greenDays++; else if (dayNet < 0) redDays++;
+        const cls = dayNet > 0 ? "win" : dayNet < 0 ? "loss" : "";
+        const act = d === currentDate ? "active" : "";
+        return `<div class="day-box ${cls} ${act}" data-date="${d}">
+          <div class="day-date">${d}</div>
+          <div class="day-pnl ${dayNet > 0 ? "pos" : dayNet < 0 ? "neg" : ""}">${fmtINR(dayNet)}</div>
+          <div class="day-tr">${dayTr} trades</div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("overallSummary").textContent = `${greenDays} Green / ${redDays} Red Days • Total: ${fmtINR(grandTotal)}`;
+      const grid = document.getElementById("calGrid");
+      grid.innerHTML = html || `<div class="empty">No history found.</div>`;
+
+      grid.querySelectorAll(".day-box").forEach(box => {
+        box.addEventListener("click", () => {
+          currentDate = box.dataset.date;
+          document.getElementById("dateSelect").value = currentDate;
+          renderView();
+          renderCalendar();
+        });
+      });
+    }
+
+    document.getElementById("dateSelect").addEventListener("change", e => {
+      currentDate = e.target.value;
+      renderView();
+    });
+    document.getElementById("indexFilter").addEventListener("change", renderView);
+
     loadData();
   </script>
 </body>
