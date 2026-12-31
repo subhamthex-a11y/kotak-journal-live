@@ -1,0 +1,28 @@
+name: Sync Kotak Neo to Firebase
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Mon-Fri 3:45 PM IST (10:15 UTC) auto-sync after market close
+    - cron: "15 10 * * 1-5"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install packages
+        run: pip install pandas pyotp firebase-admin neo_api_client
+      - name: Fetch and Push Trades
+        env:
+          KOTAK_CONSUMER_KEY: ${{ secrets.KOTAK_CONSUMER_KEY }}
+          KOTAK_MOBILE_NUMBER: ${{ secrets.KOTAK_MOBILE_NUMBER }}
+          KOTAK_UCC: ${{ secrets.KOTAK_UCC }}
+          KOTAK_MPIN: ${{ secrets.KOTAK_MPIN }}
+          KOTAK_TOTP_SECRET: ${{ secrets.KOTAK_TOTP_SECRET }}
+          FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
+          FIREBASE_CREDENTIALS: ${{ secrets.FIREBASE_CREDENTIALS }}
+        run: python fetch_trades.py
